@@ -3,17 +3,23 @@ from . import db
 from .mcp_agent import create_incident_for_request, resolve_request_in_servicenow
 from .rundeck_client import trigger_install_job, poll_rundeck_execution
 import asyncio
+from .db import get_user_name_by_id
 
 def list_software():
     return db.get_software_list()
 
-async def install_request(user_name: str, software_name: str) -> str:
+async def install_request(user_id: int, software_name: str) -> str:
     software_list = db.get_software_list()
     match = next((s for s in software_list if s["name"].lower() == software_name.lower()), None)
     if not match:
         return f"Software '{software_name}' not found."
 
-    req_id = db.log_request(user_name=user_name, software_name=match["name"], winget_id=match["winget_id"])
+    req_id = db.log_request(user_id=user_id, software_name=match["name"], winget_id=match["winget_id"])
+
+    # Fetch user_name for ServiceNow integration
+    user_name = get_user_name_by_id(user_id)
+    if not user_name:
+        user_name = "Unknown User"
 
     # 1️⃣ Create ServiceNow ticket
     try:

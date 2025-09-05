@@ -11,7 +11,7 @@ from .tools import list_software, install_request
 # ---- Graph State ----
 class BotState(TypedDict, total=False):
     user_text: str
-    user_name: str
+    user_id: int
     intent: Literal["install", "list_all", "other"]
     software: Optional[str]
     response_text: Optional[str]
@@ -54,15 +54,15 @@ class AgenticBot:
 
         self.app = graph.compile()
 
-    async def handle_message(self, text: str, user_name: str):
-        state: BotState = {"user_text": text, "user_name": user_name}
+    async def handle_message(self, text: str, user_id: int):
+        state: BotState = {"user_text": text, "user_id": user_id}
         final = self.app.invoke(state)
 
         if final.get("response_card"):
             return final["response_card"]
 
         if final.get("intent") == "install" and final.get("software"):
-            msg = await install_request(user_name=user_name, software_name=final["software"])
+            msg = await install_request(user_id=user_id, software_name=final["software"])
             final["response_text"] = msg
 
         return final.get("response_text", "Sorry, something went wrong.")

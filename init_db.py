@@ -34,6 +34,15 @@ def create_tables():
             database=DB_NAME
         )
         cursor = conn.cursor()
+
+        # Temporarily disable foreign key checks
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
+
+        # Drop tables if they exist (to ensure fresh schema)
+        cursor.execute("DROP TABLE IF EXISTS requests")
+        cursor.execute("DROP TABLE IF EXISTS users")
+        cursor.execute("DROP TABLE IF EXISTS software_catalog")
+
         # Software catalog table
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS software_catalog (
@@ -45,20 +54,35 @@ def create_tables():
         )
         """)
 
-        # Requests table
+        # Users table
         cursor.execute("""
-        CREATE TABLE IF NOT EXISTS requests (
+        CREATE TABLE IF NOT EXISTS users (
             id INT AUTO_INCREMENT PRIMARY KEY,
-            user_name VARCHAR(255) DEFAULT 'User',
-            software_name VARCHAR(255) NOT NULL,
-            winget_id VARCHAR(255) NOT NULL,
-            status VARCHAR(50) DEFAULT 'pending',
-            servicenow_ticket_id VARCHAR(50),
+            user_name VARCHAR(255) NOT NULL UNIQUE,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
         """)
 
-        print("Tables 'software_catalog' and 'requests' ensured.")
+        # Requests table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS requests (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT,
+            software_name VARCHAR(255) NOT NULL,
+            winget_id VARCHAR(255) NOT NULL,
+            status VARCHAR(50) DEFAULT 'pending',
+            servicenow_ticket_id VARCHAR(50),
+            servicenow_ticket_number VARCHAR(50),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+        """)
+
+        # Re-enable foreign key checks
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+
+        print("Tables 'software_catalog', 'users', and 'requests' ensured.")
+        conn.commit()
         cursor.close()
         conn.close()
     except Error as e:

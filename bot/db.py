@@ -75,14 +75,46 @@ def populate_software_catalog():
     return True
 
 
-# ------------------ Requests ------------------
-def log_request(user_name, software_name, winget_id):
+# ------------------ User Management ------------------
+def get_or_create_user(user_name: str):
     conn = get_connection()
     if not conn:
         return None
     cursor = conn.cursor()
-    sql = "INSERT INTO requests (user_name, software_name, winget_id) VALUES (%s, %s, %s)"
-    cursor.execute(sql, (user_name, software_name, winget_id))
+    # Check if user exists
+    cursor.execute("SELECT id FROM users WHERE user_name=%s", (user_name,))
+    result = cursor.fetchone()
+    if result:
+        user_id = result[0]
+    else:
+        # Create new user
+        cursor.execute("INSERT INTO users (user_name) VALUES (%s)", (user_name,))
+        conn.commit()
+        user_id = cursor.lastrowid
+    cursor.close()
+    conn.close()
+    return user_id
+
+def get_user_name_by_id(user_id: int) -> str | None:
+    conn = get_connection()
+    if not conn:
+        return None
+    cursor = conn.cursor()
+    cursor.execute("SELECT user_name FROM users WHERE id=%s", (user_id,))
+    result = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    return result[0] if result else None
+
+
+# ------------------ Requests ------------------
+def log_request(user_id: int, software_name: str, winget_id: str):
+    conn = get_connection()
+    if not conn:
+        return None
+    cursor = conn.cursor()
+    sql = "INSERT INTO requests (user_id, software_name, winget_id) VALUES (%s, %s, %s)"
+    cursor.execute(sql, (user_id, software_name, winget_id))
     request_id = cursor.lastrowid  # Return the inserted request ID
     conn.commit()
     cursor.close()
